@@ -4,9 +4,8 @@
 
 ## 🎮 Демо
 
-После включения GitHub Pages сайт будет доступен по адресу:
-
-**https://al11akbar.github.io/biblioteka/**
+- GitHub Pages: **https://al11akbar.github.io/biblioteka/**
+- Кастомный домен: **https://biblioteka.disbalance.uz**
 
 ## Как включить GitHub Pages
 
@@ -16,17 +15,17 @@
    - Branch: `main`
    - Folder: `/ (root)`
 4. Нажми **Save**
-5. Через 1–2 минуты сайт появится по ссылке выше.
+5. В **Custom domain** уже должен стоять `biblioteka.disbalance.uz` (файл CNAME добавлен)
 
-## Кастомный домен
+## DNS (обязательно!)
 
-Если у тебя есть свой домен:
+В панели управления доменом **disbalance.uz** добавь запись:
 
-1. В **Settings → Pages → Custom domain** введи свой домен (например `library.твойдомен.uz`)
-2. В настройках DNS своего регистратора добавь CNAME-запись:
-   - Host: `library` (или `@` / `www`)
-   - Value: `al11akbar.github.io`
-3. Подожди распространения DNS (обычно 5–30 минут).
+| Тип   | Host / Name          | Value / Target          |
+|-------|----------------------|-------------------------|
+| CNAME | `biblioteka`         | `al11akbar.github.io`   |
+
+После добавления DNS подожди 5–30 минут (иногда до 24 часов).
 
 ## Управление
 
