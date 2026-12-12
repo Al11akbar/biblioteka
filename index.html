@@ -320,8 +320,7 @@ const GodRaysShader = {
     }`
 };
 const godRaysPass = new ShaderPass(GodRaysShader);
-godRaysPass.renderToScreen = false; // We'll blend manually or just use it as a pass before bloom? Better: separate render target. For simplicity single file: skip complex blend, use bloom only.
-// Actually, let's just use a Vignette + FXAA pass at the end.
+godRaysPass.renderToScreen = false;
 
 // Vignette Shader
 const VignetteShader = {
@@ -350,19 +349,16 @@ loader.setDRACOLoader(draco);
 const rgbe = new RGBELoader();
 rgbe.setPath('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/');
 
-// Reliable CDN models (Google Model Viewer, Kenney, Sketchfab CC0)
 const MODELS = {
-  room: 'https://modelviewer.dev/shared-assets/models/room.glb', // Simple room
-  // Fallback: we will build room procedurally if model fails
-  desk: 'https://cdn.jsdelivr.net/gh/khronos/gltf-sample-models@main/2.0/Box/glTF/Box.gltf', // Placeholder
+  room: 'https://modelviewer.dev/shared-assets/models/room.glb',
+  desk: 'https://cdn.jsdelivr.net/gh/khronos/gltf-sample-models@main/2.0/Box/glTF/Box.gltf',
   lamp: 'https://cdn.jsdelivr.net/gh/khronos/gltf-sample-models@main/2.0/Lantern/glTF/Lantern.gltf',
-  carpet: 'https://cdn.jsdelivr.net/gh/khronos/gltf-sample-models@main/2.0/CesiumMan/glTF/CesiumMan.gltf', // placeholder
+  carpet: 'https://cdn.jsdelivr.net/gh/khronos/gltf-sample-models@main/2.0/CesiumMan/glTF/CesiumMan.gltf',
   globe: 'https://cdn.jsdelivr.net/gh/khronos/gltf-sample-models@main/2.0/Globe/glTF/Globe.gltf'
 };
 
-// Sounds (freesound.org CC0, hosted on github raw or similar reliable)
 const SOUNDS = {
-  ambient: 'https://cdn.freesound.org/previews/387/387463_7121233-lq.mp3', // Fireplace
+  ambient: 'https://cdn.freesound.org/previews/387/387463_7121233-lq.mp3',
   pageTurn: 'https://cdn.freesound.org/previews/252/252691_4431720-lq.mp3',
   click: 'https://cdn.freesound.org/previews/172/172516_3068133-lq.mp3',
   footstep: 'https://cdn.freesound.org/previews/341/341695_6148790-lq.mp3'
@@ -383,7 +379,7 @@ async function loadSound(name, url) {
 }
 function playSound(name, {volume=1, loop=false, rate=1}={}) {
   if(!audioBuffers[name]) return;
-  if(audioCtx.state==='suspended') await audioCtx.resume();
+  if(audioCtx.state==='suspended') audioCtx.resume();
   const src = audioCtx.createBufferSource();
   src.buffer = audioBuffers[name];
   src.loop = loop;
@@ -395,14 +391,12 @@ function playSound(name, {volume=1, loop=false, rate=1}={}) {
   return src;
 }
 
-// Load all sounds
 Object.entries(SOUNDS).forEach(([k,v])=>loadSound(k,v));
 
 // ═══════════════════════════════════════════════════════════════
 // 4. ПОСТРОЕНИЕ СЦЕНЫ (Процедурально + Модели)
 // ═══════════════════════════════════════════════════════════════
 
-// --- Materials ---
 const matWood = new THREE.MeshStandardMaterial({color:0x2b1d12, roughness:0.9, metalness:0.1});
 const matWoodDark = new THREE.MeshStandardMaterial({color:0x1a1008, roughness:0.95});
 const matWall = new THREE.MeshStandardMaterial({color:0x3d2b1f, roughness:0.85});
@@ -410,17 +404,13 @@ const matFloor = new THREE.MeshStandardMaterial({color:0x1e1610, roughness:0.95,
 const matGold = new THREE.MeshStandardMaterial({color:0xc9a86a, roughness:0.3, metalness:0.8});
 const matGlass = new THREE.MeshPhysicalMaterial({color:0xffffee, transmission:0.95, thickness:0.01, roughness:0.05, metalness:0, clearcoat:1, ior:1.5});
 
-// --- Room Geometry ---
 function buildRoom() {
   const group = new THREE.Group();
-  // Floor
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(24,24), matFloor);
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; group.add(floor);
-  // Carpet
   const carpet = new THREE.Mesh(new THREE.CylinderGeometry(4,4,0.02,32), new THREE.MeshStandardMaterial({color:0x4a1a1a, roughness:0.9}));
   carpet.position.set(0,0.01,0); carpet.receiveShadow=true; group.add(carpet);
 
-  // Walls
   const wallGeo = new THREE.BoxGeometry(24, 8, 0.15);
   const positions = [[0,4,-12], [0,4,12], [-12,4,0], [12,4,0]];
   const rots = [0,0,Math.PI/2,-Math.PI/2];
@@ -429,18 +419,15 @@ function buildRoom() {
     w.position.set(...p); w.rotation.y = rots[i];
     w.receiveShadow=true; w.castShadow=true; group.add(w);
   });
-  // Ceiling
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(24,24), new THREE.MeshStandardMaterial({color:0x0a0806}));
   ceil.rotation.x=-Math.PI/2; ceil.position.y=8; group.add(ceil);
 
-  // Windows (glowing planes)
   const winMat = new THREE.MeshBasicMaterial({color:0x2a3a4a, transparent:true, opacity:0.6, side:THREE.DoubleSide});
   [-9,9].forEach(x=>{
     const win = new THREE.Mesh(new THREE.PlaneGeometry(3,4), winMat);
     win.position.set(x,3.5,-11.95); group.add(win);
   });
 
-  // Shelves (Left & Right walls)
   const shelfGeo = new THREE.BoxGeometry(10, 0.08, 1.1);
   const shelfY = [1.2, 2.3, 3.4, 4.5, 5.6];
   [-10.5, 10.5].forEach(x=>{
@@ -450,44 +437,37 @@ function buildRoom() {
     });
   });
 
-  // Central Desk
   const desk = new THREE.Group();
   const top = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.06,1.2), matWood);
   top.position.y=0.9; top.castShadow=true; top.receiveShadow=true; desk.add(top);
-  // Legs
   [[-1,-0.45,-0.5],[1,-0.45,-0.5],[-1,-0.45,0.5],[1,-0.45,0.5]].forEach(p=>{
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.9,0.08), matWoodDark);
     leg.position.set(p[0],p[1],p[2]); leg.castShadow=true; desk.add(leg);
   });
   desk.position.set(0,0,3.5); group.add(desk);
 
-  // Lamp on desk
   const lamp = new THREE.Group();
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.15,0.05,16), matGold); base.position.y=0.025; lamp.add(base);
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,0.5,8), matGold); stem.position.y=0.275; lamp.add(stem);
   const shade = new THREE.Mesh(new THREE.ConeGeometry(0.18,0.2,16), new THREE.MeshStandardMaterial({color:0x3a2a1a, roughness:0.9, side:THREE.DoubleSide})); shade.position.y=0.65; lamp.add(shade);
-  // Light
   const lampLight = new THREE.SpotLight(0xfff0d0, 1.5, 3, Math.PI/3, 0.5, 1);
   lampLight.position.set(0,1.1,3.5); lampLight.target.position.set(0,0.9,3.5); lampLight.castShadow=true; lampLight.shadow.mapSize.set(512,512);
   scene.add(lampLight, lampLight.target);
   lamp.position.set(0.6,1.0,3.5); group.add(lamp);
 
-  // Globe on desk
   const globe = new THREE.Mesh(new THREE.SphereGeometry(0.12,32,32), new THREE.MeshStandardMaterial({color:0x1a3a5c, roughness:0.7, metalness:0.2})); globe.position.set(-0.5,1.0,3.5); globe.castShadow=true; group.add(globe);
 
   scene.add(group);
   return group;
 }
 
-// --- HDRI Environment ---
 async function loadEnvironment() {
   try {
-    const texture = await rgbe.loadAsync('venice_sunset_1k.hdr'); // Poly Haven
+    const texture = await rgbe.loadAsync('venice_sunset_1k.hdr');
     texture.mapping = THREE.EquirectangularReflectionMapping;
     texture.colorSpace = THREE.SRGBColorSpace;
     scene.environment = texture;
-    scene.background = texture; // optional: show skybox
-    // Blur for diffuse
+    scene.background = texture;
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
     const envMap = pmrem.fromEquirectangular(texture).texture;
@@ -499,20 +479,17 @@ async function loadEnvironment() {
   }
 }
 
-// --- Books (InstancedMesh) ---
 let bookMesh = null;
 let bookDummy = new THREE.Object3D();
-const bookGeo = new THREE.BoxGeometry(0.035, 0.28, 0.19); // thin book
-const bookCount = BOOKS_DATA.length * 4; // 4 copies per title? No, 1 per title + filler. Let's do 30 books total.
+const bookGeo = new THREE.BoxGeometry(0.035, 0.28, 0.19);
 const TOTAL_BOOKS = 30;
-const bookDataMap = new Map(); // instanceId -> bookData
+const bookDataMap = new Map();
 
 function buildBooks() {
   const mat = new THREE.MeshStandardMaterial({
     color:0xffffff, roughness:0.7, metalness:0.1,
-    vertexColors:true // we'll color per instance via instanceColor
+    vertexColors:true
   });
-  // InstancedMesh needs a buffer for color
   bookMesh = new THREE.InstancedMesh(bookGeo, mat, TOTAL_BOOKS);
   bookMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   bookMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(TOTAL_BOOKS*3), 3);
@@ -520,17 +497,14 @@ function buildBooks() {
   bookMesh.frustumCulled = true;
   scene.add(bookMesh);
 
-  // Positions on shelves
   const positions = [];
   [-10.5, 10.5].forEach(x=>{
     [1.2, 2.3, 3.4, 4.5].forEach(y=>{
       for(let i=0;i<4;i++) positions.push(new THREE.Vector3(x + (i-1.5)*0.28, y, (Math.random()-0.5)*0.4));
     });
   });
-  // Desk books
   for(let i=0;i<4;i++) positions.push(new THREE.Vector3((i-1.5)*0.3, 1.0, 3.5 + (Math.random()-0.5)*0.3));
 
-  // Shuffle
   for(let i=positions.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[positions[i],positions[j]]=[positions[j],positions[i]];}
 
   const color = new THREE.Color();
@@ -539,8 +513,8 @@ function buildBooks() {
     bookDataMap.set(id, {...data, instanceId:id, read:CFG.readBooks.has(data.id)});
 
     bookDummy.position.copy(pos);
-    bookDummy.rotation.y = (pos.x < 0) ? 0 : Math.PI; // face inward
-    bookDummy.rotation.z = (Math.random()-0.5)*0.1; // slight tilt
+    bookDummy.rotation.y = (pos.x < 0) ? 0 : Math.PI;
+    bookDummy.rotation.z = (Math.random()-0.5)*0.1;
     bookDummy.updateMatrix();
     bookMesh.setMatrixAt(id, bookDummy.matrix);
 
@@ -551,7 +525,6 @@ function buildBooks() {
   bookMesh.instanceColor.needsUpdate = true;
 }
 
-// --- Particles (Dust) ---
 let dustParticles = null;
 function buildDust() {
   const count = CFG.quality==='low'?500:2000;
@@ -585,13 +558,12 @@ function buildDust() {
       void main(){
         vColor = aColor;
         vec3 pos = position + aVel * uTime * 1000.0;
-        // slow swirl
         pos.x += sin(uTime*0.001 + position.z*0.1) * 0.05;
         pos.z += cos(uTime*0.001 + position.x*0.1) * 0.05;
         pos.y += sin(uTime*0.0005 + position.x*0.05) * 0.02;
         vec4 mv = modelViewMatrix * vec4(pos,1.0);
         gl_PointSize = aSize * (300.0 / -mv.z) * uPixelRatio;
-        vAlpha = smoothstep(6.0, 0.5, -mv.z); // fade far
+        vAlpha = smoothstep(6.0, 0.5, -mv.z);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
@@ -608,12 +580,9 @@ function buildDust() {
   scene.add(dustParticles);
 }
 
-// --- Lights ---
 function setupLights() {
-  // Hemisphere
   scene.add(new THREE.HemisphereLight(0xfff5e0, 0x1a1008, 0.5));
 
-  // Main Chandelier
   const mainLight = new THREE.SpotLight(0xfff0d0, 2.5, 20, Math.PI/3.5, 0.4, 1);
   mainLight.position.set(0, 7, 0);
   mainLight.target.position.set(0, 0, 0);
@@ -623,14 +592,11 @@ function setupLights() {
   mainLight.shadow.radius = 4;
   scene.add(mainLight, mainLight.target);
 
-  // Accent lights (warm)
   [[-9,2.5,-9],[9,2.5,-9],[-9,2.5,9],[9,2.5,9]].forEach(([x,y,z])=>{
     const l = new THREE.PointLight(0xffb360, 0.8, 8, 2);
     l.position.set(x,y,z); l.castShadow = true; l.shadow.mapSize.set(512,512);
     scene.add(l);
   });
-
-  // Desk lamp light already added in buildRoom
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -652,7 +618,7 @@ function createOutline() {
 
 function updateRaycast() {
   if(isPointerLocked) {
-    raycaster.setFromCamera(new THREE.Vector2(0,0), camera); // center screen
+    raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
   } else {
     raycaster.setFromCamera(mouse, camera);
   }
@@ -688,7 +654,6 @@ function showTooltip(id) {
   if(!data) return;
   const t = I18N[CFG.lang];
   ui.tooltip.textContent = `${data.title} (${data.author}) — ${t.hintInteract}: E`;
-  // Project 3D pos to screen
   bookMesh.getMatrixAt(id, bookDummy.matrix);
   bookDummy.matrix.decompose(bookDummy.position, bookDummy.quaternion, bookDummy.scale);
   const vec = bookDummy.position.clone().project(camera);
@@ -698,7 +663,6 @@ function showTooltip(id) {
 }
 function hideTooltip() { ui.tooltip.classList.remove('show'); }
 
-// --- Open Book Modal ---
 function openBook(id) {
   const data = bookDataMap.get(id);
   if(!data) return;
@@ -722,17 +686,16 @@ function closeBook() {
   if(document.pointerLockElement !== ui.gl) lockPointer(true);
 }
 
-uи.markReadBtn.onclick = () => {
+ui.markReadBtn.onclick = () => {
   if(!currentBook) return;
   const id = currentBook.id;
   if(CFG.readBooks.has(id)) { CFG.readBooks.delete(id); playSound('click',{volume:0.3}); }
   else { CFG.readBooks.add(id); playSound('pageTurn',{volume:0.4}); }
   saveProgress();
   updateJournal();
-  openBook(currentBook.instanceId); // refresh
+  openBook(currentBook.instanceId);
 };
 
-// --- Journal ---
 function updateJournal() {
   const t = I18N[CFG.lang];
   ui.bookList.innerHTML = '';
@@ -749,8 +712,6 @@ function updateJournal() {
       </div>
       ${read?`<span class="badge">${t.readCount}</span>`:''}
     `;
-    item.onclick = () => { closeJournal(); openBook(data.instanceId || idx); }; // need mapping
-    // Fix: find instanceId for this data
     let instId = -1;
     bookDataMap.forEach((v,k)=>{ if(v.id===data.id && instId===-1) instId=k; });
     item.onclick = () => { closeJournal(); if(instId!==-1) openBook(instId); };
@@ -772,21 +733,15 @@ function closeJournal() {
   if(document.pointerLockElement !== ui.gl) lockPointer(true);
 }
 
-// --- Settings ---
 function applySettings() {
   const t = I18N[CFG.lang];
-  // Quality
   bloomPass.enabled = CFG.quality !== 'low';
   fxaaPass.enabled = CFG.quality === 'high';
   if(dustParticles) dustParticles.visible = CFG.quality !== 'low';
-  // Volumes
   gainAmbient.gain.value = CFG.volAmbient;
   gainSfx.gain.value = CFG.volSfx;
-  // FOV
   camera.fov = CFG.fov; camera.updateProjectionMatrix();
-  // Vignette
   vignettePass.uniforms.darkness.value = CFG.vignette;
-  // Language
   updateUILanguage();
 }
 function updateUILanguage() {
@@ -799,8 +754,7 @@ function updateUILanguage() {
   ui.qualitySelect.options[0].text = t.low;
   ui.qualitySelect.options[1].text = t.med;
   ui.qualitySelect.options[2].text = t.high;
-  // Re-render open panels
-  if(ui.bookPanel.classList.contains('open')) openBook(currentBook.instanceId);
+  if(ui.bookPanel.classList.contains('open') && currentBook) openBook(currentBook.instanceId);
   if(ui.journalPanel.classList.contains('open')) updateJournal();
 }
 
@@ -815,7 +769,6 @@ function closeSettings() {
   if(document.pointerLockElement !== ui.gl) lockPointer(true);
 }
 
-// Event Listeners for Settings
 ui.qualitySelect.onchange = e => { CFG.quality = e.target.value; applySettings(); saveSettings(); };
 ui.volAmbient.oninput = e => { CFG.volAmbient = +e.target.value; applySettings(); };
 ui.volSfx.oninput = e => { CFG.volSfx = +e.target.value; applySettings(); };
@@ -824,7 +777,6 @@ ui.vignetteRange.oninput = e => { CFG.vignette = +e.target.value; applySettings(
 ui.langSelect.onchange = e => { CFG.lang = e.target.value; applySettings(); saveSettings(); };
 ui.resetBtn.onclick = () => { CFG.readBooks.clear(); saveProgress(); updateJournal(); playSound('click',{volume:0.4}); };
 
-// --- Pointer Lock ---
 function lockPointer(lock) {
   if(lock) { controls.lock(); }
   else { controls.unlock(); }
@@ -832,7 +784,6 @@ function lockPointer(lock) {
 controls.addEventListener('lock', ()=>{ isPointerLocked=true; ui.hud.style.opacity='0.7'; ui.crosshair.style.display='block'; });
 controls.addEventListener('unlock', ()=>{ isPointerLocked=false; ui.hud.style.opacity='1'; ui.crosshair.style.display='none'; });
 
-// --- Input: Keyboard ---
 document.addEventListener('keydown', e=>{
   if(ui.bookPanel.classList.contains('open') || ui.journalPanel.classList.contains('open') || ui.settingsPanel.classList.contains('open')) {
     if(e.key==='Escape') { closeBook(); closeJournal(); closeSettings(); }
@@ -867,7 +818,6 @@ function interact() {
 function toggleJournal() { if(ui.journalPanel.classList.contains('open')) closeJournal(); else openJournal(); }
 function toggleSettings() { if(ui.settingsPanel.classList.contains('open')) closeSettings(); else openSettings(); }
 
-// --- Mouse for UI mode ---
 ui.root.addEventListener('pointermove', e=>{
   if(!isPointerLocked) {
     mouse.x = (e.clientX/innerWidth)*2-1;
@@ -876,7 +826,6 @@ ui.root.addEventListener('pointermove', e=>{
 });
 ui.gl.addEventListener('click', ()=>{ if(!isPointerLocked) controls.lock(); });
 
-// Close buttons
 $$('.close-btn', ui.root).forEach(btn=>btn.onclick=e=>{ const panel=e.target.closest('.panel'); if(panel) panel.classList.remove('open'); ui.crosshair.style.opacity='1'; if(document.pointerLockElement!==ui.gl) lockPointer(true); });
 
 // ═══════════════════════════════════════════════════════════════
@@ -902,32 +851,26 @@ function updateMovement(dt) {
   if(move.left || move.right) velocity.x += direction.x * speed * accel * dt;
   else velocity.x *= Math.pow(0.1, dt);
 
-  // Clamp horizontal speed
   const maxSpd = speed;
   const horiz = Math.hypot(velocity.x, velocity.z);
   if(horiz > maxSpd) { velocity.x *= maxSpd/horiz; velocity.z *= maxSpd/horiz; }
 
-  // Gravity
   velocity.y += gravity * dt;
 
-  // Move
   controls.moveRight(velocity.x * dt);
   controls.moveForward(velocity.z * dt);
   camera.position.y += velocity.y * dt;
 
-  // Floor collision
   if(camera.position.y < playerHeight) {
     camera.position.y = playerHeight;
     velocity.y = 0;
     canJump = true;
   }
 
-  // Wall collision (simple AABB room bounds)
   const bound = 11.5;
   camera.position.x = THREE.MathUtils.clamp(camera.position.x, -bound, bound);
   camera.position.z = THREE.MathUtils.clamp(camera.position.z, -bound, bound);
 
-  // Footstep sound
   if(canJump && horiz > 1.5 && Math.random() < dt*8) playSound('footstep',{volume:0.15, rate:1+Math.random()*0.2});
 }
 
@@ -943,11 +886,8 @@ function animate() {
   updateMovement(dt);
   updateRaycast();
 
-  // Dust animation
   if(dustParticles) dustParticles.material.uniforms.uTime.value = performance.now();
 
-  // God rays light pos (project main light)
-  // mainLight.position is (0,7,0)
   const lightScreen = new THREE.Vector3(0,7,0).project(camera);
   godRaysPass.uniforms.lightPosition.value.set((lightScreen.x*0.5+0.5), (-lightScreen.y*0.5+0.5));
 
@@ -964,7 +904,6 @@ function loadProgress() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if(raw) { const d=JSON.parse(raw); CFG.readBooks = new Set(d.readBooks||[]); CFG.quality=d.quality||'medium'; CFG.volAmbient=d.volAmbient??0.4; CFG.volSfx=d.volSfx??0.6; CFG.fov=d.fov??70; CFG.vignette=d.vignette??0.35; CFG.lang=d.lang||'ru'; }
   } catch(e) { console.warn('Load failed', e); }
-  // Apply to UI
   ui.qualitySelect.value = CFG.quality;
   ui.volAmbient.value = CFG.volAmbient;
   ui.volSfx.value = CFG.volSfx;
@@ -998,7 +937,6 @@ async function init() {
   buildDust();
   applySettings();
 
-  // Start ambient sound on first interaction
   function startAudio() {
     if(audioCtx.state==='suspended') audioCtx.resume();
     playSound('ambient', {volume:CFG.volAmbient, loop:true});
