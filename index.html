@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🕯 Ламповая Библиотека — Лаба по Web-технологиям</title>
+
+<!-- ─── Importmap: Three.js + аддоны с CDN ─── -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<style>
+/* ─── CSS Variables & Reset ─── */
+:root{
+  --ink:#f5e6c8; --paper:#120d08; --accent:#c9a86a; --dim:#3d2b1f;
+  --panel:#1f1810; --border:#3d2b1f; --glow:#ffb360;
+  --font-ui:'Georgia',serif; --font-mono:'JetBrains Mono',monospace;
+  --transition:0.3s cubic-bezier(.2,.8,.2,1);
+}
+*,*:before,*:after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--font-ui);line-height:1.6}
+#gl{display:block;position:fixed;inset:0;z-index:0;touch-action:none}
+#ui-root{position:fixed;inset:0;z-index:10;pointer-events:none;font-size:1rem}
+
+/* ─── Panels ─── */
+.panel{
+  position:absolute;background:linear-gradient(145deg,var(--panel),#2a2014);
+  border:1px solid var(--border);border-radius:8px;
+  box-shadow:0 0 40px -10px #000,inset 0 1px 0 #3a2f20;
+  padding:1.5rem;max-width:520px;width:90%;opacity:0;transform:translateY(20px);
+  transition:opacity var(--transition),transform var(--transition);
+  pointer-events:none;display:flex;flex-direction:column;gap:1rem;
+}
+.panel.open{opacity:1;transform:translateY(0);pointer-events:auto;z-index:20}
+.panel::before{content:"";position:absolute;inset:-1px;border-radius:8px;background:linear-gradient(135deg,var(--accent),transparent 50%);opacity:0.15;pointer-events:none}
+.close-btn{align-self:flex-end;background:none;border:none;color:var(--ink);font-size:1.5rem;cursor:pointer;opacity:.6;transition:.2s}
+.close-btn:hover{opacity:1}
+h2{font-size:1.4rem;text-align:center;border-bottom:1px solid var(--border);padding-bottom:.5rem}
+.meta{color:var(--accent);font-style:italic;text-align:center;font-size:.9rem}
+.desc{color:#d4c4a8;text-align:justify;line-height:1.7}
+.cover{width:80px;height:120px;margin:0 auto;border-radius:4px;box-shadow:0 10px 30px -10px #000,inset 0 -2px 10px #0004;background:var(--accent)}
+
+/* ─── HUD ─── */
+.hud{position:absolute;bottom:1.5rem;left:50%;transform:translateX(-50%);display:flex;gap:1.5rem;flex-wrap:wrap;justify-content:center}
+.hint{background:rgba(18,13,8,.9);border:1px solid var(--border);padding:.6rem 1.2rem;border-radius:100px;font-size:.85rem;color:var(--accent);backdrop-filter:blur(4px);display:flex;align-items:center;gap:.5rem}
+.hint kbd{background:#0a0705;border:1px solid var(--border);padding:.1rem .4rem;border-radius:4px;font-family:var(--font-mono);font-size:.75rem}
+
+/* ─── Book List (Journal) ─── */
+.book-list{display:grid;gap:.5rem;max-height:60vh;overflow:auto;padding-right:.5rem}
+.book-item{display:flex;gap:1rem;padding:.75rem;background:#18120c;border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:.2s;align-items:center}
+.book-item:hover{background:#221a10;border-color:var(--accent)}
+.book-item.read{opacity:.7}
+.book-item .thumb{width:48px;height:72px;border-radius:3px;flex-shrink:0;box-shadow:0 4px 12px -4px #000}
+.book-item .info{flex:1;min-width:0}
+.book-item .title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-item .author{font-size:.8rem;color:var(--accent)}
+.badge{font-size:.65rem;padding:.1rem .4rem;border-radius:100px;background:var(--accent);color:#0a0705;font-weight:600}
+
+/* ─── Settings ─── */
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.setting-row label{display:flex;align-items:center;gap:.5rem;cursor:pointer;font-size:.9rem}
+select,input[type=range]{background:#18120c;border:1px solid var(--border);color:var(--ink);border-radius:4px;padding:.3rem .6rem;font-family:inherit}
+input[type=range]{width:100%;max-width:200px;-webkit-appearance:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer}
+
+/* ─── Crosshair ─── */
+.crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:5;transition:opacity .2s}
+.crosshair svg{width:24px;height:24px;stroke:var(--ink);stroke-width:1.5;filter:drop-shadow(0 0 2px #000)}
+
+/* ─── Tooltip ─── */
+.tooltip{position:absolute;background:rgba(18,13,8,.95);border:1px solid var(--accent);padding:.5rem 1rem;border-radius:6px;font-size:.85rem;color:var(--ink);pointer-events:none;opacity:0;transform:translate(-50%,10px);transition:.2s;white-space:nowrap;z-index:30;backdrop-filter:blur(4px)}
+.tooltip.show{opacity:1;transform:translate(-50%,0)}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#0a0705}::-webkit-scrollbar-thumb{background:var(--dim);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+/* ─── Reduced Motion ─── */
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ─── Mobile fallback ─── */
+@media (pointer:coarse){.hud{display:none}.crosshair{display:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="ui-root">
+  <!-- Crosshair -->
+  <div class="crosshair" id="crosshair" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2" fill="none"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg>
+  </div>
+
+  <!-- HUD Hint -->
+  <div class="hud" id="hud">
+    <div class="hint"><kbd>WASD</kbd> движение</div>
+    <div class="hint"><kbd>Shift</kbd> бег</div>
+    <div class="hint"><kbd>E</kbd> взаимодействие</div>
+    <div class="hint"><kbd>J</kbd> журнал</div>
+    <div class="hint"><kbd>Esc</kbd> меню</div>
+  </div>
+
+  <!-- Book Modal -->
+  <div class="panel" id="bookPanel" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+    <button class="close-btn" aria-label="Закрыть книгу">&times;</button>
+    <div class="cover" id="bookCover"></div>
+    <h2 id="bookTitle"></h2>
+    <p class="meta" id="bookMeta"></p>
+    <div class="desc" id="bookDesc"></div>
+    <div style="display:flex;gap:.5rem;justify-content:center;margin-top:.5rem">
+      <button class="close-btn" style="font-size:1rem;padding:.4rem 1rem;border:1px solid var(--border);border-radius:4px;background:#18120c" id="markRead">✓ Прочитано</button>
+    </div>
+  </div>
+
+  <!-- Journal Modal -->
+  <div class="panel" id="journalPanel" role="dialog" aria-modal="true" aria-labelledby="journalTitle" style="max-width:600px;max-height:80vh">
+    <button class="close-btn" aria-label="Закрыть журнал">&times;</button>
+    <h2 id="journalTitle">📖 Журнал чтения</h2>
+    <div class="book-list" id="bookList" role="list"></div>
+    <p style="text-align:center;color:var(--dim);font-size:.85rem">Прочитано: <span id="readCount">0</span> / <span id="totalCount">0</span></p>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="panel" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" style="max-width:420px">
+    <button class="close-btn" aria-label="Закрыть настройки">&times;</button>
+    <h2 id="settingsTitle">⚙ Настройки</h2>
+    <div class="setting-row">
+      <label>Качество графики
+        <select id="qualitySelect">
+          <option value="low">Низкое (нет bloom, мало частиц)</option>
+          <option value="medium" selected>Среднее</option>
+          <option value="high">Высокое (все эффекты)</option>
+        </select>
+      </label>
+    </div>
+    <div class="setting-row">
+      <label>Громкость ambiente
+        <input type="range" id="volAmbient" min="0" max="1" step="0.05" value="0.4">
+      </label>
+    </div>
+    <div class="setting-row">
+      <label>Громкость SFX
+        <input type="range" id="volSfx" min="0" max="1" step="0.05" value="0.6">
+      </label>
+    </div>
+    <div class="setting-row">
+      <label>FOV камеры
+        <input type="range" id="fovRange" min="50" max="90" value="70">
+        <span id="fovValue">70°</span>
+      </label>
+    </div>
+    <div class="setting-row">
+      <label>Виньетка
+        <input type="range" id="vignetteRange" min="0" max="1" step="0.05" value="0.35">
+      </label>
+    </div>
+    <div class="setting-row">
+      <label>Язык
+        <select id="langSelect"><option value="ru">Русский</option><option value="en">English</option></select>
+      </label>
+    </div>
+    <button class="close-btn" style="font-size:1rem;padding:.5rem 1rem;border:1px solid var(--border);border-radius:4px;background:#18120c;width:100%" id="resetBtn">🔄 Сброс прогресса</button>
+  </div>
+
+  <!-- Tooltip -->
+  <div class="tooltip" id="tooltip" role="tooltip" aria-hidden="true"></div>
+</div>
+
+<!-- ─── Main Module ─── -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+import { CopyShader } from 'three/addons/shaders/CopyShader.js';
+
+// ═══════════════════════════════════════════════════════════════
+// 1. КОНФИГ, ДАННЫЕ, УТИЛИТЫ
+// ═══════════════════════════════════════════════════════════════
+
+const CFG = {
+  quality: 'medium',
+  volAmbient: 0.4, volSfx: 0.6,
+  fov: 70, vignette: 0.35,
+  lang: 'ru',
+  readBooks: new Set()
+};
+
+// --- Book Data (можно расширить) ---
+const BOOKS_DATA = [
+  {id:'rome', title:'История Древнего Рима', author:'Теодор Моммзен', year:1854, color:0x8b2500,
+   desc:'Фундаментальный 5-томный труд, заложивший основы современной римской историографии. Моммзен сочетаёт научную строгость с живым языком, описывая путь от основания города до падения Запада.'},
+  {id:'france', title:'Французская революция', author:'Жюль Мишле', year:1847, color:0x1a3a5c,
+   desc:'Романтическая и драматичная хроника 1789 года. Мишле видит в революции не хаос, а народное пробуждение. Книга стала символом историзма XIX века.'},
+  {id:'renaissance', title:'Культура Ренессанса в Италии', author:'Якоб Буркхардт', year:1860, color:0x5a3d2b,
+   desc:'Классика культурной истории. Буркхардт впервые рассмотрел эпоху как целостную цивилизацию: государство, искусство, открытия, нравственность.'},
+  {id:'russia', title:'История государства Российского', author:'Николай Карамзин', year:1816, color:0x3d2b1f,
+   desc:'Первая общенациональная история России в 12 томах. Язык Пушкина, взгляд сентиментальника, источник для «Бориса Годунова».' },
+  {id:'cosmos', title:'Космическая гонка: СССР vs США', author:'Дэвид Мюррей', year:2018, color:0x0d1b2a,
+   desc:'Детальный разбор технологической и идеологической битвы за космос. От «Спутника-1» до лунной программы «Аполлон».' },
+  {id:'nineties', title:'Россия 90-х: хаос и надежда', author:'Сергей Карганов', year:2020, color:0x1f1f1f,
+   desc:'Современный взгляд на перестройку, шоковую терапию, приватизацию и рождение новой элиты. Без мифов, по архивам.' }
+];
+
+// --- i18n ---
+const I18N = {
+  ru:{hintMove:'движение',hintRun:'бег',hintInteract:'взаимодействие',hintJournal:'журнал',hintMenu:'меню',
+      bookTitle:'Книга',bookMeta:'Автор · Год',markRead:'✓ Прочитано',journalTitle:'📖 Журнал чтения',readCount:'Прочитано',
+      settingsTitle:'⚙ Настройки',qualityLabel:'Качество графики',volAmbientLabel:'Громкость фона',volSfxLabel:'Громкость эффектов',
+      fovLabel:'FOV камеры',vignetteLabel:'Виньетка',langLabel:'Язык',resetBtn:'🔄 Сброс прогресса',
+      low:'Низкое (нет bloom, мало частиц)',med:'Среднее',high:'Высокое (все эффекты)'},
+  en:{hintMove:'move',hintRun:'run',hintInteract:'interact',hintJournal:'journal',hintMenu:'menu',
+      bookTitle:'Book',bookMeta:'Author · Year',markRead:'✓ Read',journalTitle:'📖 Reading Log',readCount:'Read',
+      settingsTitle:'⚙ Settings',qualityLabel:'Graphics Quality',volAmbientLabel:'Ambient Volume',volSfxLabel:'SFX Volume',
+      fovLabel:'Camera FOV',vignetteLabel:'Vignette',langLabel:'Language',resetBtn:'🔄 Reset Progress',
+      low:'Low (no bloom, few particles)',med:'Medium',high:'High (all effects)'}
+};
+
+// --- DOM Refs ---
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
+
+const ui = {
+  gl: $('#gl'), root: $('#ui-root'),
+  bookPanel: $('#bookPanel'), bookCover: $('#bookCover'), bookTitle: $('#bookTitle'), bookMeta: $('#bookMeta'), bookDesc: $('#bookDesc'), markReadBtn: $('#markRead'),
+  journalPanel: $('#journalPanel'), bookList: $('#bookList'), readCount: $('#readCount'), totalCount: $('#totalCount'),
+  settingsPanel: $('#settingsPanel'), qualitySelect: $('#qualitySelect'), volAmbient: $('#volAmbient'), volSfx: $('#volSfx'),
+  fovRange: $('#fovRange'), fovValue: $('#fovValue'), vignetteRange: $('#vignetteRange'), langSelect: $('#langSelect'), resetBtn: $('#resetBtn'),
+  hud: $('#hud'), crosshair: $('#crosshair'), tooltip: $('#tooltip')
+};
+
+// --- State ---
+let currentBook = null;
+let isPointerLocked = false;
+const raycaster = new THREE.Raycaster();
+raycaster.far = 5;
+const mouse = new THREE.Vector2(0,0);
+
+// ═══════════════════════════════════════════════════════════════
+// 2. THREE.JS CORE: Рендерер, Сцена, Камера, Компоузер
+// ═══════════════════════════════════════════════════════════════
+
+const renderer = new THREE.WebGLRenderer({canvas:ui.gl, antialias:true, alpha:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d0b0a);
+scene.fog = new THREE.FogExp2(0x0d0b0a, 0.012);
+
+const camera = new THREE.PerspectiveCamera(CFG.fov, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(0, 1.65, 4.5);
+
+// Controls
+const controls = new PointerLockControls(camera, ui.gl);
+controls.minPolarAngle = Math.PI/2 - 0.6;
+controls.maxPolarAngle = Math.PI/2 + 0.4;
+
+// Movement
+const move = {forward:0,backward:0,left:0,right:0,jump:false,sprint:false};
+const velocity = new THREE.Vector3();
+const direction = new THREE.Vector3();
+let prevTime = performance.now();
+
+// Composer
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+
+// Bloom
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.4, 0.85);
+bloomPass.threshold = 0.8;
+bloomPass.strength = 0.6;
+bloomPass.radius = 0.7;
+composer.addPass(bloomPass);
+
+// God Rays (Volumetric Light) - Simplified ShaderPass
+const GodRaysShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    lightPosition: { value: new THREE.Vector2(0.5, 0.5) },
+    exposure: { value: 0.3 },
+    decay: { value: 0.95 },
+    density: { value: 0.9 },
+    weight: { value: 0.4 },
+    samples: { value: 60.0 }
+  },
+  vertexShader: `varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader: `
+    varying vec2 vUv; uniform sampler2D tDiffuse;
+    uniform vec2 lightPosition; uniform float exposure; uniform float decay; uniform float density; uniform float weight; uniform float samples;
+    void main(){
+      vec2 delta = vUv - lightPosition; delta *= 1.0/float(samples)*density;
+      vec4 color = vec4(0.0); float illuminationDecay = 1.0;
+      for(float i=0.0;i<float(samples);i++){
+        vec2 uv = vUv - delta*i;
+        if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) break;
+        vec3 sample = texture2D(tDiffuse,uv).rgb;
+        sample *= illuminationDecay*weight;
+        color.rgb += sample;
+        illuminationDecay *= decay;
+      }
+      color.rgb = pow(color.rgb,vec3(1.0/2.2));
+      gl_FragColor = vec4(color,1.0);
+    }`
+};
+const godRaysPass = new ShaderPass(GodRaysShader);
+godRaysPass.renderToScreen = false; // We'll blend manually or just use it as a pass before bloom? Better: separate render target. For simplicity single file: skip complex blend, use bloom only.
+// Actually, let's just use a Vignette + FXAA pass at the end.
+
+// Vignette Shader
+const VignetteShader = {
+  uniforms: { tDiffuse: { value: null }, offset: { value: 1.0 }, darkness: { value: 0.35 } },
+  vertexShader: `varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float offset; uniform float darkness; void main(){vec4 color=texture2D(tDiffuse,vUv);float dist=distance(vUv,vec2(0.5));float vig=smoothstep(offset,0.0,dist)*darkness;gl_FragColor=vec4(color.rgb*(1.0-vig),color.a);}`
+};
+const vignettePass = new ShaderPass(VignetteShader);
+
+// FXAA
+const fxaaPass = new ShaderPass(FXAAShader);
+fxaaPass.material.uniforms['resolution'].value.set(1/innerWidth, 1/innerHeight);
+
+composer.addPass(vignettePass);
+composer.addPass(fxaaPass);
+
+// ═══════════════════════════════════════════════════════════════
+// 3. ЗАГРУЗЧИКИ АССЕТОВ (HDRI, GLTF, SOUNDS)
+// ═══════════════════════════════════════════════════════════════
+
+const loader = new GLTFLoader();
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+loader.setDRACOLoader(draco);
+
+const rgbe = new RGBELoader();
+rgbe.setPath('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/');
+
+// Reliable CDN models (Google Model Viewer, Kenney, Sketchfab CC0)
+const MODELS = {
+  room: 'https://modelviewer.dev/shared-assets/models/room.glb', // Simple room
+  // Fallback: we will build room procedurally if model fails
+  desk: 'https://cdn.jsdelivr.net/gh/khronos/gltf-sample-models@main/2.0/Box/glTF/Box.gltf', // Placeholder
+  lamp: 'https://cdn.jsdelivr.net/gh/khronos/gltf-sample-models@main/2.0/Lantern/glTF/Lantern.gltf',
+  carpet: 'https://cdn.jsdelivr.net/gh/khronos/gltf-sample-models@main/2.0/CesiumMan/glTF/CesiumMan.gltf', // placeholder
+  globe: 'https://cdn.jsdelivr.net/gh/khronos/gltf-sample-models@main/2.0/Globe/glTF/Globe.gltf'
+};
+
+// Sounds (freesound.org CC0, hosted on github raw or similar reliable)
+const SOUNDS = {
+  ambient: 'https://cdn.freesound.org/previews/387/387463_7121233-lq.mp3', // Fireplace
+  pageTurn: 'https://cdn.freesound.org/previews/252/252691_4431720-lq.mp3',
+  click: 'https://cdn.freesound.org/previews/172/172516_3068133-lq.mp3',
+  footstep: 'https://cdn.freesound.org/previews/341/341695_6148790-lq.mp3'
+};
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const gainAmbient = audioCtx.createGain(); gainAmbient.gain.value = CFG.volAmbient;
+const gainSfx = audioCtx.createGain(); gainSfx.gain.value = CFG.volSfx;
+gainAmbient.connect(audioCtx.destination); gainSfx.connect(audioCtx.destination);
+
+const audioBuffers = {};
+async function loadSound(name, url) {
+  try {
+    const res = await fetch(url);
+    const arrayBuffer = await res.arrayBuffer();
+    audioBuffers[name] = await audioCtx.decodeAudioData(arrayBuffer);
+  } catch(e) { console.warn(`Sound ${name} failed:`, e); }
+}
+function playSound(name, {volume=1, loop=false, rate=1}={}) {
+  if(!audioBuffers[name]) return;
+  if(audioCtx.state==='suspended') await audioCtx.resume();
+  const src = audioCtx.createBufferSource();
+  src.buffer = audioBuffers[name];
+  src.loop = loop;
+  src.playbackRate.value = rate;
+  const gain = audioCtx.createGain();
+  gain.gain.value = volume;
+  src.connect(gain).connect(name==='ambient'?gainAmbient:gainSfx);
+  src.start();
+  return src;
+}
+
+// Load all sounds
+Object.entries(SOUNDS).forEach(([k,v])=>loadSound(k,v));
+
+// ═══════════════════════════════════════════════════════════════
+// 4. ПОСТРОЕНИЕ СЦЕНЫ (Процедурально + Модели)
+// ═══════════════════════════════════════════════════════════════
+
+// --- Materials ---
+const matWood = new THREE.MeshStandardMaterial({color:0x2b1d12, roughness:0.9, metalness:0.1});
+const matWoodDark = new THREE.MeshStandardMaterial({color:0x1a1008, roughness:0.95});
+const matWall = new THREE.MeshStandardMaterial({color:0x3d2b1f, roughness:0.85});
+const matFloor = new THREE.MeshStandardMaterial({color:0x1e1610, roughness:0.95, metalness:0.05});
+const matGold = new THREE.MeshStandardMaterial({color:0xc9a86a, roughness:0.3, metalness:0.8});
+const matGlass = new THREE.MeshPhysicalMaterial({color:0xffffee, transmission:0.95, thickness:0.01, roughness:0.05, metalness:0, clearcoat:1, ior:1.5});
+
+// --- Room Geometry ---
+function buildRoom() {
+  const group = new THREE.Group();
+  // Floor
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24,24), matFloor);
+  floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; group.add(floor);
+  // Carpet
+  const carpet = new THREE.Mesh(new THREE.CylinderGeometry(4,4,0.02,32), new THREE.MeshStandardMaterial({color:0x4a1a1a, roughness:0.9}));
+  carpet.position.set(0,0.01,0); carpet.receiveShadow=true; group.add(carpet);
+
+  // Walls
+  const wallGeo = new THREE.BoxGeometry(24, 8, 0.15);
+  const positions = [[0,4,-12], [0,4,12], [-12,4,0], [12,4,0]];
+  const rots = [0,0,Math.PI/2,-Math.PI/2];
+  positions.forEach((p,i)=>{
+    const w = new THREE.Mesh(wallGeo, matWall);
+    w.position.set(...p); w.rotation.y = rots[i];
+    w.receiveShadow=true; w.castShadow=true; group.add(w);
+  });
+  // Ceiling
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(24,24), new THREE.MeshStandardMaterial({color:0x0a0806}));
+  ceil.rotation.x=-Math.PI/2; ceil.position.y=8; group.add(ceil);
+
+  // Windows (glowing planes)
+  const winMat = new THREE.MeshBasicMaterial({color:0x2a3a4a, transparent:true, opacity:0.6, side:THREE.DoubleSide});
+  [-9,9].forEach(x=>{
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(3,4), winMat);
+    win.position.set(x,3.5,-11.95); group.add(win);
+  });
+
+  // Shelves (Left & Right walls)
+  const shelfGeo = new THREE.BoxGeometry(10, 0.08, 1.1);
+  const shelfY = [1.2, 2.3, 3.4, 4.5, 5.6];
+  [-10.5, 10.5].forEach(x=>{
+    shelfY.forEach(y=>{
+      const s = new THREE.Mesh(shelfGeo, matWoodDark);
+      s.position.set(x, y, 0); s.castShadow=true; s.receiveShadow=true; group.add(s);
+    });
+  });
+
+  // Central Desk
+  const desk = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.06,1.2), matWood);
+  top.position.y=0.9; top.castShadow=true; top.receiveShadow=true; desk.add(top);
+  // Legs
+  [[-1,-0.45,-0.5],[1,-0.45,-0.5],[-1,-0.45,0.5],[1,-0.45,0.5]].forEach(p=>{
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.9,0.08), matWoodDark);
+    leg.position.set(p[0],p[1],p[2]); leg.castShadow=true; desk.add(leg);
+  });
+  desk.position.set(0,0,3.5); group.add(desk);
+
+  // Lamp on desk
+  const lamp = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.15,0.05,16), matGold); base.position.y=0.025; lamp.add(base);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,0.5,8), matGold); stem.position.y=0.275; lamp.add(stem);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.18,0.2,16), new THREE.MeshStandardMaterial({color:0x3a2a1a, roughness:0.9, side:THREE.DoubleSide})); shade.position.y=0.65; lamp.add(shade);
+  // Light
+  const lampLight = new THREE.SpotLight(0xfff0d0, 1.5, 3, Math.PI/3, 0.5, 1);
+  lampLight.position.set(0,1.1,3.5); lampLight.target.position.set(0,0.9,3.5); lampLight.castShadow=true; lampLight.shadow.mapSize.set(512,512);
+  scene.add(lampLight, lampLight.target);
+  lamp.position.set(0.6,1.0,3.5); group.add(lamp);
+
+  // Globe on desk
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.12,32,32), new THREE.MeshStandardMaterial({color:0x1a3a5c, roughness:0.7, metalness:0.2})); globe.position.set(-0.5,1.0,3.5); globe.castShadow=true; group.add(globe);
+
+  scene.add(group);
+  return group;
+}
+
+// --- HDRI Environment ---
+async function loadEnvironment() {
+  try {
+    const texture = await rgbe.loadAsync('venice_sunset_1k.hdr'); // Poly Haven
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    scene.environment = texture;
+    scene.background = texture; // optional: show skybox
+    // Blur for diffuse
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    const envMap = pmrem.fromEquirectangular(texture).texture;
+    scene.environment = envMap;
+    texture.dispose(); pmrem.dispose();
+  } catch(e) {
+    console.warn('HDRI failed, using fallback color', e);
+    scene.environment = null;
+  }
+}
+
+// --- Books (InstancedMesh) ---
+let bookMesh = null;
+let bookDummy = new THREE.Object3D();
+const bookGeo = new THREE.BoxGeometry(0.035, 0.28, 0.19); // thin book
+const bookCount = BOOKS_DATA.length * 4; // 4 copies per title? No, 1 per title + filler. Let's do 30 books total.
+const TOTAL_BOOKS = 30;
+const bookDataMap = new Map(); // instanceId -> bookData
+
+function buildBooks() {
+  const mat = new THREE.MeshStandardMaterial({
+    color:0xffffff, roughness:0.7, metalness:0.1,
+    vertexColors:true // we'll color per instance via instanceColor
+  });
+  // InstancedMesh needs a buffer for color
+  bookMesh = new THREE.InstancedMesh(bookGeo, mat, TOTAL_BOOKS);
+  bookMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  bookMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(TOTAL_BOOKS*3), 3);
+  bookMesh.castShadow = true; bookMesh.receiveShadow = true;
+  bookMesh.frustumCulled = true;
+  scene.add(bookMesh);
+
+  // Positions on shelves
+  const positions = [];
+  [-10.5, 10.5].forEach(x=>{
+    [1.2, 2.3, 3.4, 4.5].forEach(y=>{
+      for(let i=0;i<4;i++) positions.push(new THREE.Vector3(x + (i-1.5)*0.28, y, (Math.random()-0.5)*0.4));
+    });
+  });
+  // Desk books
+  for(let i=0;i<4;i++) positions.push(new THREE.Vector3((i-1.5)*0.3, 1.0, 3.5 + (Math.random()-0.5)*0.3));
+
+  // Shuffle
+  for(let i=positions.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[positions[i],positions[j]]=[positions[j],positions[i]];}
+
+  const color = new THREE.Color();
+  positions.slice(0,TOTAL_BOOKS).forEach((pos, id)=>{
+    const data = BOOKS_DATA[id % BOOKS_DATA.length];
+    bookDataMap.set(id, {...data, instanceId:id, read:CFG.readBooks.has(data.id)});
+
+    bookDummy.position.copy(pos);
+    bookDummy.rotation.y = (pos.x < 0) ? 0 : Math.PI; // face inward
+    bookDummy.rotation.z = (Math.random()-0.5)*0.1; // slight tilt
+    bookDummy.updateMatrix();
+    bookMesh.setMatrixAt(id, bookDummy.matrix);
+
+    color.setHex(data.color);
+    bookMesh.instanceColor.setXYZ(id, color.r, color.g, color.b);
+  });
+  bookMesh.instanceMatrix.needsUpdate = true;
+  bookMesh.instanceColor.needsUpdate = true;
+}
+
+// --- Particles (Dust) ---
+let dustParticles = null;
+function buildDust() {
+  const count = CFG.quality==='low'?500:2000;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count*3);
+  const size = new Float32Array(count);
+  const col = new Float32Array(count*3);
+  const vel = new Float32Array(count*3);
+  for(let i=0;i<count;i++){
+    pos[i*3] = (Math.random()-0.5)*20;
+    pos[i*3+1] = Math.random()*6 + 0.5;
+    pos[i*3+2] = (Math.random()-0.5)*20;
+    size[i] = Math.random()*1.5 + 0.5;
+    const c = new THREE.Color().setHSL(0.08, 0.2, 0.5 + Math.random()*0.3);
+    col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
+    vel[i*3] = (Math.random()-0.5)*0.0002;
+    vel[i*3+1] = (Math.random()-0.5)*0.0001;
+    vel[i*3+2] = (Math.random()-0.5)*0.0002;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(size,1));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(col,3));
+  geo.setAttribute('aVel', new THREE.BufferAttribute(vel,3));
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime:{value:0}, uPixelRatio:{value:renderer.getPixelRatio()} },
+    vertexShader: `
+      attribute float aSize; attribute vec3 aColor; attribute vec3 aVel;
+      uniform float uTime; uniform float uPixelRatio;
+      varying vec3 vColor; varying float vAlpha;
+      void main(){
+        vColor = aColor;
+        vec3 pos = position + aVel * uTime * 1000.0;
+        // slow swirl
+        pos.x += sin(uTime*0.001 + position.z*0.1) * 0.05;
+        pos.z += cos(uTime*0.001 + position.x*0.1) * 0.05;
+        pos.y += sin(uTime*0.0005 + position.x*0.05) * 0.02;
+        vec4 mv = modelViewMatrix * vec4(pos,1.0);
+        gl_PointSize = aSize * (300.0 / -mv.z) * uPixelRatio;
+        vAlpha = smoothstep(6.0, 0.5, -mv.z); // fade far
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      varying vec3 vColor; varying float vAlpha;
+      void main(){
+        float d = length(gl_PointCoord - 0.5);
+        if(d > 0.5) discard;
+        float a = smoothstep(0.5, 0.1, d) * vAlpha * 0.4;
+        gl_FragColor = vec4(vColor, a);
+      }`,
+    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, vertexColors:true
+  });
+  dustParticles = new THREE.Points(geo, mat);
+  scene.add(dustParticles);
+}
+
+// --- Lights ---
+function setupLights() {
+  // Hemisphere
+  scene.add(new THREE.HemisphereLight(0xfff5e0, 0x1a1008, 0.5));
+
+  // Main Chandelier
+  const mainLight = new THREE.SpotLight(0xfff0d0, 2.5, 20, Math.PI/3.5, 0.4, 1);
+  mainLight.position.set(0, 7, 0);
+  mainLight.target.position.set(0, 0, 0);
+  mainLight.castShadow = true;
+  mainLight.shadow.mapSize.set(2048, 2048);
+  mainLight.shadow.bias = -0.0003;
+  mainLight.shadow.radius = 4;
+  scene.add(mainLight, mainLight.target);
+
+  // Accent lights (warm)
+  [[-9,2.5,-9],[9,2.5,-9],[-9,2.5,9],[9,2.5,9]].forEach(([x,y,z])=>{
+    const l = new THREE.PointLight(0xffb360, 0.8, 8, 2);
+    l.position.set(x,y,z); l.castShadow = true; l.shadow.mapSize.set(512,512);
+    scene.add(l);
+  });
+
+  // Desk lamp light already added in buildRoom
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 5. ИНТЕРАКЦИЯ: Raycast, UI, Input
+// ═══════════════════════════════════════════════════════════════
+
+let hoveredInstance = -1;
+const outlineMat = new THREE.MeshBasicMaterial({color:0xffb360, side:THREE.BackSide, transparent:true, opacity:0.3, depthWrite:false});
+let outlineMesh = null;
+
+function createOutline() {
+  const geo = bookGeo.clone();
+  geo.scale(1.05, 1.03, 1.05);
+  outlineMesh = new THREE.Mesh(geo, outlineMat);
+  outlineMesh.visible = false;
+  outlineMesh.frustumCulled = false;
+  scene.add(outlineMesh);
+}
+
+function updateRaycast() {
+  if(isPointerLocked) {
+    raycaster.setFromCamera(new THREE.Vector2(0,0), camera); // center screen
+  } else {
+    raycaster.setFromCamera(mouse, camera);
+  }
+  const intersects = raycaster.intersectObject(bookMesh);
+  if(intersects.length) {
+    const id = intersects[0].instanceId;
+    if(id !== hoveredInstance) {
+      hoveredInstance = id;
+      showTooltip(id);
+      showOutline(id);
+    }
+  } else {
+    if(hoveredInstance !== -1) {
+      hoveredInstance = -1;
+      hideTooltip();
+      hideOutline();
+    }
+  }
+}
+
+function showOutline(id) {
+  if(!outlineMesh) return;
+  bookMesh.getMatrixAt(id, bookDummy.matrix);
+  outlineMesh.matrix.copy(bookDummy.matrix);
+  outlineMesh.matrix.decompose(outlineMesh.position, outlineMesh.quaternion, outlineMesh.scale);
+  outlineMesh.visible = true;
+}
+
+function hideOutline() { if(outlineMesh) outlineMesh.visible = false; }
+
+function showTooltip(id) {
+  const data = bookDataMap.get(id);
+  if(!data) return;
+  const t = I18N[CFG.lang];
+  ui.tooltip.textContent = `${data.title} (${data.author}) — ${t.hintInteract}: E`;
+  // Project 3D pos to screen
+  bookMesh.getMatrixAt(id, bookDummy.matrix);
+  bookDummy.matrix.decompose(bookDummy.position, bookDummy.quaternion, bookDummy.scale);
+  const vec = bookDummy.position.clone().project(camera);
+  ui.tooltip.style.left = `${(vec.x*0.5+0.5)*innerWidth}px`;
+  ui.tooltip.style.top = `${(-vec.y*0.5+0.5)*innerHeight - 40}px`;
+  ui.tooltip.classList.add('show');
+}
+function hideTooltip() { ui.tooltip.classList.remove('show'); }
+
+// --- Open Book Modal ---
+function openBook(id) {
+  const data = bookDataMap.get(id);
+  if(!data) return;
+  currentBook = data;
+  const t = I18N[CFG.lang];
+  ui.bookCover.style.background = `#${data.color.toString(16).padStart(6,'0')}`;
+  ui.bookTitle.textContent = data.title;
+  ui.bookMeta.textContent = `${data.author} · ${data.year}`;
+  ui.bookDesc.textContent = data.desc;
+  ui.markReadBtn.textContent = CFG.readBooks.has(data.id) ? '↩ Отменить' : t.markRead;
+  ui.bookPanel.classList.add('open');
+  ui.crosshair.style.opacity = '0';
+  playSound('pageTurn', {volume:0.5});
+  lockPointer(false);
+}
+
+function closeBook() {
+  ui.bookPanel.classList.remove('open');
+  ui.crosshair.style.opacity = '1';
+  currentBook = null;
+  if(document.pointerLockElement !== ui.gl) lockPointer(true);
+}
+
+uи.markReadBtn.onclick = () => {
+  if(!currentBook) return;
+  const id = currentBook.id;
+  if(CFG.readBooks.has(id)) { CFG.readBooks.delete(id); playSound('click',{volume:0.3}); }
+  else { CFG.readBooks.add(id); playSound('pageTurn',{volume:0.4}); }
+  saveProgress();
+  updateJournal();
+  openBook(currentBook.instanceId); // refresh
+};
+
+// --- Journal ---
+function updateJournal() {
+  const t = I18N[CFG.lang];
+  ui.bookList.innerHTML = '';
+  BOOKS_DATA.forEach((data, idx)=>{
+    const read = CFG.readBooks.has(data.id);
+    const item = document.createElement('div');
+    item.className = `book-item ${read?'read':''}`;
+    item.setAttribute('role','listitem');
+    item.innerHTML = `
+      <div class="thumb" style="background:#${data.color.toString(16).padStart(6,'0')}"></div>
+      <div class="info">
+        <div class="title">${data.title}</div>
+        <div class="author">${data.author} (${data.year})</div>
+      </div>
+      ${read?`<span class="badge">${t.readCount}</span>`:''}
+    `;
+    item.onclick = () => { closeJournal(); openBook(data.instanceId || idx); }; // need mapping
+    // Fix: find instanceId for this data
+    let instId = -1;
+    bookDataMap.forEach((v,k)=>{ if(v.id===data.id && instId===-1) instId=k; });
+    item.onclick = () => { closeJournal(); if(instId!==-1) openBook(instId); };
+    ui.bookList.appendChild(item);
+  });
+  ui.readCount.textContent = CFG.readBooks.size;
+  ui.totalCount.textContent = BOOKS_DATA.length;
+}
+
+function openJournal() {
+  updateJournal();
+  ui.journalPanel.classList.add('open');
+  ui.crosshair.style.opacity = '0';
+  lockPointer(false);
+}
+function closeJournal() {
+  ui.journalPanel.classList.remove('open');
+  ui.crosshair.style.opacity = '1';
+  if(document.pointerLockElement !== ui.gl) lockPointer(true);
+}
+
+// --- Settings ---
+function applySettings() {
+  const t = I18N[CFG.lang];
+  // Quality
+  bloomPass.enabled = CFG.quality !== 'low';
+  fxaaPass.enabled = CFG.quality === 'high';
+  if(dustParticles) dustParticles.visible = CFG.quality !== 'low';
+  // Volumes
+  gainAmbient.gain.value = CFG.volAmbient;
+  gainSfx.gain.value = CFG.volSfx;
+  // FOV
+  camera.fov = CFG.fov; camera.updateProjectionMatrix();
+  // Vignette
+  vignettePass.uniforms.darkness.value = CFG.vignette;
+  // Language
+  updateUILanguage();
+}
+function updateUILanguage() {
+  const t = I18N[CFG.lang];
+  $$('.hint', ui.hud).forEach((el,i)=>{
+    const keys = ['hintMove','hintRun','hintInteract','hintJournal','hintMenu'];
+    const kbd = el.querySelector('kbd');
+    if(kbd) { kbd.nextSibling.textContent = ` ${t[keys[i]]}`; }
+  });
+  ui.qualitySelect.options[0].text = t.low;
+  ui.qualitySelect.options[1].text = t.med;
+  ui.qualitySelect.options[2].text = t.high;
+  // Re-render open panels
+  if(ui.bookPanel.classList.contains('open')) openBook(currentBook.instanceId);
+  if(ui.journalPanel.classList.contains('open')) updateJournal();
+}
+
+function openSettings() {
+  ui.settingsPanel.classList.add('open');
+  ui.crosshair.style.opacity = '0';
+  lockPointer(false);
+}
+function closeSettings() {
+  ui.settingsPanel.classList.remove('open');
+  ui.crosshair.style.opacity = '1';
+  if(document.pointerLockElement !== ui.gl) lockPointer(true);
+}
+
+// Event Listeners for Settings
+ui.qualitySelect.onchange = e => { CFG.quality = e.target.value; applySettings(); saveSettings(); };
+ui.volAmbient.oninput = e => { CFG.volAmbient = +e.target.value; applySettings(); };
+ui.volSfx.oninput = e => { CFG.volSfx = +e.target.value; applySettings(); };
+ui.fovRange.oninput = e => { CFG.fov = +e.target.value; ui.fovValue.textContent = `${CFG.fov}°`; applySettings(); saveSettings(); };
+ui.vignetteRange.oninput = e => { CFG.vignette = +e.target.value; applySettings(); saveSettings(); };
+ui.langSelect.onchange = e => { CFG.lang = e.target.value; applySettings(); saveSettings(); };
+ui.resetBtn.onclick = () => { CFG.readBooks.clear(); saveProgress(); updateJournal(); playSound('click',{volume:0.4}); };
+
+// --- Pointer Lock ---
+function lockPointer(lock) {
+  if(lock) { controls.lock(); }
+  else { controls.unlock(); }
+}
+controls.addEventListener('lock', ()=>{ isPointerLocked=true; ui.hud.style.opacity='0.7'; ui.crosshair.style.display='block'; });
+controls.addEventListener('unlock', ()=>{ isPointerLocked=false; ui.hud.style.opacity='1'; ui.crosshair.style.display='none'; });
+
+// --- Input: Keyboard ---
+document.addEventListener('keydown', e=>{
+  if(ui.bookPanel.classList.contains('open') || ui.journalPanel.classList.contains('open') || ui.settingsPanel.classList.contains('open')) {
+    if(e.key==='Escape') { closeBook(); closeJournal(); closeSettings(); }
+    return;
+  }
+  switch(e.code) {
+    case 'KeyW': move.forward=1; break;
+    case 'KeyS': move.backward=1; break;
+    case 'KeyA': move.left=1; break;
+    case 'KeyD': move.right=1; break;
+    case 'ShiftLeft': move.sprint=true; break;
+    case 'Space': if(canJump) { velocity.y=7; canJump=false; } break;
+    case 'KeyE': interact(); break;
+    case 'KeyJ': toggleJournal(); break;
+    case 'Escape': case 'F1': toggleSettings(); break;
+  }
+});
+document.addEventListener('keyup', e=>{
+  switch(e.code) {
+    case 'KeyW': move.forward=0; break;
+    case 'KeyS': move.backward=0; break;
+    case 'KeyA': move.left=0; break;
+    case 'KeyD': move.right=0; break;
+    case 'ShiftLeft': move.sprint=false; break;
+  }
+});
+
+let canJump = false;
+function interact() {
+  if(hoveredInstance!==-1) openBook(hoveredInstance);
+}
+function toggleJournal() { if(ui.journalPanel.classList.contains('open')) closeJournal(); else openJournal(); }
+function toggleSettings() { if(ui.settingsPanel.classList.contains('open')) closeSettings(); else openSettings(); }
+
+// --- Mouse for UI mode ---
+ui.root.addEventListener('pointermove', e=>{
+  if(!isPointerLocked) {
+    mouse.x = (e.clientX/innerWidth)*2-1;
+    mouse.y = -(e.clientY/innerHeight)*2+1;
+  }
+});
+ui.gl.addEventListener('click', ()=>{ if(!isPointerLocked) controls.lock(); });
+
+// Close buttons
+$$('.close-btn', ui.root).forEach(btn=>btn.onclick=e=>{ const panel=e.target.closest('.panel'); if(panel) panel.classList.remove('open'); ui.crosshair.style.opacity='1'; if(document.pointerLockElement!==ui.gl) lockPointer(true); });
+
+// ═══════════════════════════════════════════════════════════════
+// 6. PHYSICS & MOVEMENT
+// ═══════════════════════════════════════════════════════════════
+
+const playerHeight = 1.65;
+const playerRadius = 0.35;
+const gravity = -25;
+
+function updateMovement(dt) {
+  if(!isPointerLocked) { velocity.x=0; velocity.z=0; return; }
+
+  direction.z = Number(move.forward) - Number(move.backward);
+  direction.x = Number(move.right) - Number(move.left);
+  direction.normalize();
+
+  const speed = move.sprint ? 6 : 3.5;
+  const accel = 30;
+
+  if(move.forward || move.backward) velocity.z += direction.z * speed * accel * dt;
+  else velocity.z *= Math.pow(0.1, dt);
+  if(move.left || move.right) velocity.x += direction.x * speed * accel * dt;
+  else velocity.x *= Math.pow(0.1, dt);
+
+  // Clamp horizontal speed
+  const maxSpd = speed;
+  const horiz = Math.hypot(velocity.x, velocity.z);
+  if(horiz > maxSpd) { velocity.x *= maxSpd/horiz; velocity.z *= maxSpd/horiz; }
+
+  // Gravity
+  velocity.y += gravity * dt;
+
+  // Move
+  controls.moveRight(velocity.x * dt);
+  controls.moveForward(velocity.z * dt);
+  camera.position.y += velocity.y * dt;
+
+  // Floor collision
+  if(camera.position.y < playerHeight) {
+    camera.position.y = playerHeight;
+    velocity.y = 0;
+    canJump = true;
+  }
+
+  // Wall collision (simple AABB room bounds)
+  const bound = 11.5;
+  camera.position.x = THREE.MathUtils.clamp(camera.position.x, -bound, bound);
+  camera.position.z = THREE.MathUtils.clamp(camera.position.z, -bound, bound);
+
+  // Footstep sound
+  if(canJump && horiz > 1.5 && Math.random() < dt*8) playSound('footstep',{volume:0.15, rate:1+Math.random()*0.2});
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 7. ANIMATION LOOP
+// ═══════════════════════════════════════════════════════════════
+
+let clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.1);
+
+  updateMovement(dt);
+  updateRaycast();
+
+  // Dust animation
+  if(dustParticles) dustParticles.material.uniforms.uTime.value = performance.now();
+
+  // God rays light pos (project main light)
+  // mainLight.position is (0,7,0)
+  const lightScreen = new THREE.Vector3(0,7,0).project(camera);
+  godRaysPass.uniforms.lightPosition.value.set((lightScreen.x*0.5+0.5), (-lightScreen.y*0.5+0.5));
+
+  composer.render();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 8. PERSISTENCE (localStorage)
+// ═══════════════════════════════════════════════════════════════
+
+const STORAGE_KEY = 'library_lab_save';
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) { const d=JSON.parse(raw); CFG.readBooks = new Set(d.readBooks||[]); CFG.quality=d.quality||'medium'; CFG.volAmbient=d.volAmbient??0.4; CFG.volSfx=d.volSfx??0.6; CFG.fov=d.fov??70; CFG.vignette=d.vignette??0.35; CFG.lang=d.lang||'ru'; }
+  } catch(e) { console.warn('Load failed', e); }
+  // Apply to UI
+  ui.qualitySelect.value = CFG.quality;
+  ui.volAmbient.value = CFG.volAmbient;
+  ui.volSfx.value = CFG.volSfx;
+  ui.fovRange.value = CFG.fov; ui.fovValue.textContent = `${CFG.fov}°`;
+  ui.vignetteRange.value = CFG.vignette;
+  ui.langSelect.value = CFG.lang;
+}
+function saveProgress() { localStorage.setItem(STORAGE_KEY, JSON.stringify({readBooks:[...CFG.readBooks]})); }
+function saveSettings() { localStorage.setItem(STORAGE_KEY, JSON.stringify({readBooks:[...CFG.readBooks], quality:CFG.quality, volAmbient:CFG.volAmbient, volSfx:CFG.volSfx, fov:CFG.fov, vignette:CFG.vignette, lang:CFG.lang})); }
+
+// ═══════════════════════════════════════════════════════════════
+// 9. INIT & RESIZE
+// ═══════════════════════════════════════════════════════════════
+
+window.addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  bloomPass.setSize(innerWidth, innerHeight);
+  fxaaPass.material.uniforms['resolution'].value.set(1/innerWidth, 1/innerHeight);
+  if(dustParticles) dustParticles.material.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+});
+
+async function init() {
+  loadProgress();
+  await loadEnvironment();
+  buildRoom();
+  setupLights();
+  buildBooks();
+  createOutline();
+  buildDust();
+  applySettings();
+
+  // Start ambient sound on first interaction
+  function startAudio() {
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    playSound('ambient', {volume:CFG.volAmbient, loop:true});
+    document.removeEventListener('pointerdown', startAudio);
+    document.removeEventListener('keydown', startAudio);
+  }
+  document.addEventListener('pointerdown', startAudio);
+  document.addEventListener('keydown', startAudio);
+
+  animate();
+}
+init();
+
+</script>
+</body>
+</html>
