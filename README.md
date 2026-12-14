@@ -1,54 +1,44 @@
-# 🕯 Ламповая Библиотека
+# LUMEN LIBRARY — The World of Books
 
-Интерактивная 3D-библиотека на **Three.js** (один файл `index.html`).
+An atmospheric, browser-based 3D library built with Three.js. Explore the reading hall, discover real public-domain books, read them in an in-page reader, save favorites and listen with browser text-to-speech.
 
-## 🎮 Демо
+## Run locally
+This is a static site. You can open `index.html` directly in some browsers, but a local web server is recommended because browser module imports and fetch requests may be restricted from `file://`.
 
-- GitHub Pages: **https://al11akbar.github.io/biblioteka/**
-- Кастомный домен: **https://biblioteka.disbalance.uz**
+For example, use any static server or the VS Code Live Server extension. No build step or API key is required.
 
-## Как включить GitHub Pages
+## Publish with GitHub Pages
+1. Create a GitHub repository.
+2. Upload all files and folders from this project to the repository root.
+3. Open **Settings → Pages**.
+4. Under **Build and deployment**, select **Deploy from a branch**.
+5. Select `main` and `/ (root)`, then Save.
+6. Wait for GitHub Pages to publish the site.
 
-1. Открой репозиторий: https://github.com/Al11akbar/biblioteka
-2. Перейди в **Settings → Pages**
-3. В разделе **Source** выбери:
-   - Branch: `main`
-   - Folder: `/ (root)`
-4. Нажми **Save**
-5. В **Custom domain** уже должен стоять `biblioteka.disbalance.uz` (файл CNAME добавлен)
+The site uses relative asset paths and is designed for GitHub Pages project URLs.
 
-## DNS (обязательно!)
+## Book sources
+- Project Gutenberg catalog via [Gutendex](https://gutendex.com/).
+- Original source pages and available formats at [Project Gutenberg](https://www.gutenberg.org/).
+- Book legality and availability can vary by country. The project links to source-provided files and does not bypass DRM or access restrictions.
 
-В панели управления доменом **disbalance.uz** добавь запись:
+## Audio
+- Browser speech synthesis (`speechSynthesis`) reads loaded text aloud.
+- This is not an MP3 audiobook download. Real audiobook playback can be added using a source that exposes suitable audio files and metadata, such as LibriVox.
 
-| Тип   | Host / Name          | Value / Target          |
-|-------|----------------------|-------------------------|
-| CNAME | `biblioteka`         | `al11akbar.github.io`   |
+## Current prototype scope
+- Three.js first-person 3D reading hall.
+- Movement with WASD and mouse pointer lock.
+- Gutendex search and book metadata.
+- Reader for available plain-text Gutenberg books.
+- Source-provided downloads/open-source fallback.
+- Browser text-to-speech.
+- Local favorites, reading progress and bookmarks.
+- Responsive panels and reading view.
 
-После добавления DNS подожди 5–30 минут (иногда до 24 часов).
-
-## Управление
-
-| Клавиша | Действие |
-|---------|----------|
-| **WASD** | Движение |
-| **Shift** | Бег |
-| **Пробел** | Прыжок |
-| **Мышь** | Обзор |
-| **E** | Открыть книгу |
-| **J** | Журнал чтения |
-| **Esc / F1** | Настройки |
-| **Клик** | Включить Pointer Lock |
-
-## Технологии
-
-- Three.js r160 + postprocessing (Bloom, Vignette, FXAA)
-- PointerLockControls
-- InstancedMesh для книг
-- Web Audio API
-- localStorage для прогресса
-- Русский / English
-
----
-
-Готово к сдаче лабораторной работы 🎓
+## Known limitations / next improvements
+- The initial 3D environment is a single hall; themed rooms, upper gallery, stairs and richer object interactions are planned improvements.
+- The current audio ambience is a subtle synthesized tone, not recorded rain/fireplace audio.
+- The current shelf interaction opens the discovery catalog; individual book-to-shelf 3D placement can be added in a later iteration.
+- PDF/EPUB are offered only when the source provides them; the in-page reader currently handles plain text.
+- External APIs require an internet connection. Some sources may apply browser CORS restrictions.
