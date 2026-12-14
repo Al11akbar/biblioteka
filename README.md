@@ -1,44 +1,25 @@
-# LUMEN LIBRARY — The World of Books
+# LUMEN LIBRARY · библиотеки, в которых хочется задержаться
 
-An atmospheric, browser-based 3D library built with Three.js. Explore the reading hall, discover real public-domain books, read them in an in-page reader, save favorites and listen with browser text-to-speech.
+3D-библиотека на Three.js. Это обновление существующего проекта **biblioteka**: один зал, девять книг в трёх жанрах, чтение полного текста, запись аудиокниги по главам и скачивание оригинального TXT. Интерфейс на русском, тексты и аудио на английском.
 
-## Run locally
-This is a static site. You can open `index.html` directly in some browsers, but a local web server is recommended because browser module imports and fetch requests may be restricted from `file://`.
+## Как играть
 
-For example, use any static server or the VS Code Live Server extension. No build step or API key is required.
+- На компьютере: «Войти в библиотеку», **WASD** и мышь; подойди к книге на одной из трёх стоек и нажми **E**. **Esc** освобождает курсор. Щелчок по залу возвращает управление.
+- На телефоне: перетаскивай зал пальцем для обзора, используй стрелки для движения и нажми на подсказку «Взять». Каталог слева работает без входа в 3D.
+- В карточке есть **Читать**, **Аудиокнига** и **Скачать TXT**. Закладки, избранное и прогресс хранятся только в текущем браузере.
+- У каждой книги есть короткий фрагмент реальной записи прямо в проекте. Для полных аудиокниг нужен интернет: главы загружаются с Internet Archive по ссылкам из каталога LibriVox. Не путай записи с кнопкой «Озвучить страницу», которая использует голос браузера.
 
-## Publish with GitHub Pages
-1. Create a GitHub repository.
-2. Upload all files and folders from this project to the repository root.
-3. Open **Settings → Pages**.
-4. Under **Build and deployment**, select **Deploy from a branch**.
-5. Select `main` and `/ (root)`, then Save.
-6. Wait for GitHub Pages to publish the site.
+## Как обновить игру на GitHub Pages
 
-The site uses relative asset paths and is designed for GitHub Pages project URLs.
+1. Распакуй ZIP и открой папку, где находится `index.html`.
+2. В существующем репозитории `biblioteka` обнови файлы в корне ветки `main`: `index.html`, `styles.css`, `app.js`, `catalog.js`, `README.md` и папки `books`, `vendor`. Не удаляй другие папки своего репозитория. Можно сначала проверить изменения в отдельной ветке.
+3. Если Pages ещё не настроен: **Settings → Pages → Deploy from a branch → main → / (root)**. Если уже настроен, достаточно дождаться сборки после пуша.
+4. Проверь: открыть зал, взять книгу, перейти на следующую страницу, запустить главу, скачать TXT.
 
-## Book sources
-- Project Gutenberg catalog via [Gutendex](https://gutendex.com/).
-- Original source pages and available formats at [Project Gutenberg](https://www.gutenberg.org/).
-- Book legality and availability can vary by country. The project links to source-provided files and does not bypass DRM or access restrictions.
+Для предварительного просмотра на компьютере: `python -m http.server 8000` из папки проекта, затем `http://localhost:8000`. Открытие двойным щелчком (`file://`) не подходит для модулей и загрузки текста. Node.js, сервер на хостинге и ключи API не нужны.
 
-## Audio
-- Browser speech synthesis (`speechSynthesis`) reads loaded text aloud.
-- This is not an MP3 audiobook download. Real audiobook playback can be added using a source that exposes suitable audio files and metadata, such as LibriVox.
+## Источники
 
-## Current prototype scope
-- Three.js first-person 3D reading hall.
-- Movement with WASD and mouse pointer lock.
-- Gutendex search and book metadata.
-- Reader for available plain-text Gutenberg books.
-- Source-provided downloads/open-source fallback.
-- Browser text-to-speech.
-- Local favorites, reading progress and bookmarks.
-- Responsive panels and reading view.
+Тексты: [Project Gutenberg](https://www.gutenberg.org/), оригинальные файлы с сохранёнными примечаниями и условиями. Аудио: [LibriVox](https://librivox.org/), добровольцы-чтецы перечислены на странице каждой записи. Страницы конкретной книги и записи доступны из карточки. Правовой статус текстов и записей может отличаться в зависимости от страны.
 
-## Known limitations / next improvements
-- The initial 3D environment is a single hall; themed rooms, upper gallery, stairs and richer object interactions are planned improvements.
-- The current audio ambience is a subtle synthesized tone, not recorded rain/fireplace audio.
-- The current shelf interaction opens the discovery catalog; individual book-to-shelf 3D placement can be added in a later iteration.
-- PDF/EPUB are offered only when the source provides them; the in-page reader currently handles plain text.
-- External APIs require an internet connection. Some sources may apply browser CORS restrictions.
+Движок: Three.js r160 (MIT, см. `vendor/LICENSE`). Обложки и оформление нарисованы в проекте.

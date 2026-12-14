@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -11,60 +11,60 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <script type="importmap">
-    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+    {"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}
   </script>
 </head>
 <body>
-  <div id="scene" aria-label="Interactive 3D library"></div>
+  <div id="scene" aria-label="Взять книгуive 3D library"></div>
   <div class="vignette"></div>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Lumen Library home"><span class="brand-mark">✦</span><span>LUMEN <small>LIBRARY</small></span></a>
     <div class="top-actions">
       <button class="icon-button" id="soundToggle" title="Toggle ambience">♫</button>
       <button class="icon-button" id="helpButton" title="Controls">?</button>
-      <button class="profile-button" id="shelfButton">My shelf <span>↗</span></button>
+      <button class="profile-button" id="shelfButton">Моя полка <span>↗</span></button>
     </div>
   </header>
 
   <aside class="left-rail">
-    <button class="rail-button active" data-panel="discover" title="Discover">⌕</button>
-    <button class="rail-button" data-panel="genres" title="Explore halls">▤</button>
-    <button class="rail-button" data-panel="favorites" title="Favorites">♡</button>
-    <button class="rail-button" data-panel="progress" title="Reading progress">◷</button>
+    <button class="rail-button active" data-panel="discover" title="Каталог" aria-label="Каталог">⌕</button>
+    <button class="rail-button" data-panel="genres" title="Жанры" aria-label="Жанры">▤</button>
+    <button class="rail-button" data-panel="favorites" title="Избранное" aria-label="Избранное">♡</button>
+    <button class="rail-button" data-panel="progress" title="Прогресс чтения" aria-label="Прогресс чтения">◷</button>
   </aside>
 
   <main class="welcome-card" id="welcomeCard">
-    <div class="eyebrow"><span></span> A QUIETER KIND OF ADVENTURE</div>
-    <h1>Somewhere<br>between <em>pages</em><br>and wonder.</h1>
-    <p>Wander through the shelves. Find a story. Stay a little longer.</p>
-    <button class="primary-button" id="enterButton">Enter the library <span>→</span></button>
-    <div class="welcome-foot"><span>EST. IN CURIOSITY</span><span>01 / 05 HALLS</span></div>
+    <div class="eyebrow"><span></span> ТИХОЕ ПРИКЛЮЧЕНИЕ</div>
+    <h1>Там, где<br>оживают <em>книги.</em></h1>
+    <p>Тёплый свет, дождь за окном и девять историй. Найди свою.</p>
+    <button class="primary-button" id="enterButton">Войти в библиотеку <span>→</span></button>
+    <div class="welcome-foot"><span>9 КНИГ</span><span>3 ЖАНРА · 1 ЗАЛ</span></div>
   </main>
 
-  <div class="location-label" id="locationLabel"><span class="location-dot"></span> THE GRAND READING HALL</div>
+  <div class="location-label" id="locationLabel"><span class="location-dot"></span> БОЛЬШОЙ ЧИТАЛЬНЫЙ ЗАЛ</div>
   <div class="crosshair" id="crosshair"></div>
-  <div class="interaction-hint" id="interactionHint">Press <kbd>E</kbd> to explore</div>
-  <div class="bottom-hint" id="bottomHint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move <span>·</span> Mouse Look <span>·</span> <kbd>ESC</kbd> Pause</div>
+  <button class="interaction-hint" id="interactionHint" type="button">Нажми E, чтобы взять книгу</button>
+  <div class="bottom-hint" id="bottomHint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Ходьба <span>·</span> Мышь: обзор <span>·</span> <kbd>ESC</kbd> Отпустить мышь</div>
 
   <section class="side-panel" id="sidePanel" aria-label="Library panel">
-    <div class="panel-head"><div><div class="eyebrow">THE COLLECTION</div><h2 id="panelTitle">Discover books</h2></div><button class="close-button" id="closePanel">×</button></div>
+    <div class="panel-head"><div><div class="eyebrow">КАТАЛОГ</div><h2 id="panelTitle">Найти книгу</h2></div><button class="close-button" id="closePanel">×</button></div>
     <div id="panelContent"></div>
   </section>
 
   <section class="book-modal" id="bookModal" aria-label="Book details">
     <button class="close-button modal-close" id="closeBook">×</button>
-    <div class="book-cover-wrap"><img id="bookCover" alt="Book cover" src=""><div class="cover-caption">A LUMEN DISCOVERY</div></div>
+    <div class="book-cover-wrap"><img id="bookCover" alt=""><div class="cover-caption">A LUMEN DISCOVERY</div></div>
     <div class="book-info">
-      <div class="eyebrow" id="bookGenre">FROM THE COLLECTION</div>
+      <div class="eyebrow" id="bookGenre">FROM КАТАЛОГ</div>
       <h2 id="bookTitle">Book title</h2>
       <p class="book-author" id="bookAuthor">Author</p>
       <p class="book-description" id="bookDescription">A story waiting to be discovered.</p>
       <div class="book-meta" id="bookMeta"></div>
       <div class="book-actions">
-        <button class="primary-button" id="readButton">Read book <span>→</span></button>
-        <button class="secondary-button" id="listenButton">Listen ♫</button>
-        <button class="secondary-button" id="downloadButton">Download ↓</button>
-        <button class="secondary-button favorite-action" id="favoriteButton">♡ Save</button>
+        <button class="primary-button" id="readButton">Читать <span>→</span></button>
+        <button class="secondary-button" id="listenButton">Аудиокнига ♫</button>
+        <button class="secondary-button" id="downloadButton">Скачать TXT ↓</button>
+        <button class="secondary-button favorite-action" id="favoriteButton">♡ В избранное</button>
       </div>
       <p class="source-note" id="sourceNote">Book information supplied by its source.</p>
     </div>
@@ -72,13 +72,26 @@
 
   <section class="reader" id="reader">
     <div class="reader-top"><div class="brand"><span class="brand-mark">✦</span><span>LUMEN <small>READER</small></span></div><div class="reader-tools"><button id="fontDown">A−</button><button id="fontUp">A+</button><button id="themeToggle">◐</button><button id="readerClose" class="close-button">×</button></div></div>
-    <div class="reader-layout"><aside class="reader-sidebar"><div class="eyebrow">NOW READING</div><h3 id="readerBookTitle">Book title</h3><p id="readerBookAuthor"></p><div class="reading-progress"><span id="progressBar"></span></div><small id="progressLabel">0% completed</small><div class="reader-sidebar-bottom"><button id="bookmarkButton" class="secondary-button">＋ Add bookmark</button><button id="readerListen" class="secondary-button">♫ Read aloud</button><button id="stopSpeech" class="text-button">Stop audio</button></div></aside>
-      <article class="page-wrap"><div class="page-kicker">A MOMENT FOR YOURSELF</div><div id="readerText" class="reader-text"><p>Choose a book to begin reading.</p></div><div class="page-navigation"><button id="prevPage" class="secondary-button">← Previous</button><span id="pageNumber">PAGE 1</span><button id="nextPage" class="primary-button">Next →</button></div></article>
+    <div class="reader-layout"><aside class="reader-sidebar"><div class="eyebrow">СЕЙЧАС ЧИТАЕШЬ</div><h3 id="readerBookTitle">Book title</h3><p id="readerBookAuthor"></p><div class="reading-progress"><span id="progressBar"></span></div><small id="progressLabel">0% completed</small><div class="reader-sidebar-bottom"><button id="bookmarkButton" class="secondary-button">＋ Добавить закладку</button><button id="readerListen" class="secondary-button">♫ Озвучить страницу</button><button id="stopSpeech" class="text-button">Стоп</button></div></aside>
+      <article class="page-wrap"><div class="page-kicker">МИНУТКА ДЛЯ СЕБЯ</div><div id="readerText" class="reader-text"><p>Choose a book to begin reading.</p></div><div class="page-navigation"><button id="prevPage" class="secondary-button">← Назад</button><span id="pageNumber">PAGE 1</span><button id="nextPage" class="primary-button">Дальше →</button></div></article>
     </div>
   </section>
 
+  <section class="audio-dialog" id="audioDialog" role="dialog" aria-modal="true" aria-labelledby="audioTitle" hidden>
+    <div class="audio-card">
+      <button class="close-button" id="closeAudio" aria-label="Закрыть аудиокнигу">×</button>
+      <div class="eyebrow">АУДИОКНИГА · LIBRIVOX</div>
+      <h2 id="audioTitle"></h2>
+      <label for="audioChapter">Глава</label>
+      <select id="audioChapter"></select>
+      <audio id="audioPlayer" controls preload="none"></audio>
+      <p id="audioStatus" role="status"></p>
+      <a id="audioSource" target="_blank" rel="noopener">Запись и чтецы на LibriVox ↗</a>
+    </div>
+  </section>
+  <div id="touchControls" aria-label="Движение"><button data-move="forward" aria-label="Вперёд">↑</button><button data-move="left" aria-label="Влево">←</button><button data-move="back" aria-label="Назад">↓</button><button data-move="right" aria-label="Вправо">→</button></div>
   <div class="toast" id="toast"></div>
-  <div class="help-modal" id="helpModal"><div class="help-box"><button class="close-button" id="closeHelp">×</button><div class="eyebrow">A NOTE BEFORE YOU WANDER</div><h2>Take your time.</h2><p>Move through the library and approach a book to discover it. You can also browse the collection from the side panel.</p><div class="control-grid"><span><kbd>W A S D</kbd> Walk</span><span><kbd>MOUSE</kbd> Look around</span><span><kbd>E</kbd> Interact</span><span><kbd>ESC</kbd> Release cursor</span></div><button class="primary-button" id="gotIt">Got it <span>→</span></button></div></div>
+  <div class="help-modal" id="helpModal"><div class="help-box"><button class="close-button" id="closeHelp">×</button><div class="eyebrow">УПРАВЛЕНИЕ</div><h2>Осмотрись</h2><p>Подойди к книге на центральных стойках и нажми E. На телефоне свайпом меняй направление взгляда, а стрелками двигайся. Каталог всегда доступен сбоку.</p><div class="control-grid"><span><kbd>W A S D</kbd> Ходьба</span><span><kbd>MOUSE</kbd> Обзор</span><span><kbd>E</kbd> Взять книгу</span><span><kbd>ESC</kbd> Отпустить мышь</span></div><button class="primary-button" id="gotIt">Понятно <span>→</span></button></div></div>
   <footer class="ambient-label">A DIGITAL SANCTUARY FOR THE CURIOUS <span>✦</span></footer>
   <script type="module" src="./app.js"></script>
 </body>
